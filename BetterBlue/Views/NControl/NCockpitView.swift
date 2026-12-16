@@ -76,22 +76,20 @@ struct NCockpitView: View {
     private var clusterPane: some View {
         VStack(alignment: .leading, spacing: 12) {
             header
-            HStack(spacing: 12) {
-                gauge
-                VStack(spacing: 8) {
-                    tile("Plug", plugText)
-                    tile("12V · Tires", "\(vehicle.battery12V.map { "\($0)%" } ?? "—") · \(tireText)")
-                    tile("Odometer", NFormat.distance(vehicle.odometer) ?? "—")
-                }
+            halo
+            HStack(spacing: 8) {
+                tile("Plug", plugText)
+                tile("12V · Tires", "\(vehicle.battery12V.map { "\($0)%" } ?? "—") · \(tireText)")
+                tile("Odometer", NFormat.distance(vehicle.odometer) ?? "—")
             }
             Spacer(minLength: 0)
-            VStack(spacing: 8) {
-                controlRow(.climate, title: "Climate", subtitle: climateSubtitle, icon: "fan.fill")
+            HStack(spacing: 8) {
+                controlTile(.climate, title: "Climate", subtitle: climateSubtitle, icon: "fan.fill")
                 if vehicle.isEV {
-                    controlRow(.charging, title: "Charging", subtitle: chargingSubtitle, icon: "bolt.fill")
+                    controlTile(.charging, title: "Charging", subtitle: chargingSubtitle, icon: "bolt.fill")
                 }
-                controlRow(.security, title: lockTitle, subtitle: NFormat.openingsSummary(vehicle).text,
-                           icon: vehicle.lockStatus == .locked ? "lock.fill" : "lock.open.fill")
+                controlTile(.security, title: lockTitle, subtitle: NFormat.openingsSummary(vehicle).text,
+                            icon: vehicle.lockStatus == .locked ? "lock.fill" : "lock.open.fill")
             }
         }
         .padding(.leading, NTheme.homeHorizontal)
@@ -138,28 +136,50 @@ struct NCockpitView: View {
         }
     }
 
+    /// The charge ring with the car standing in its open lower quarter,
+    /// edge to edge across the pane and drawn over the ring. Lock and
+    /// openings already show on the Lock button, so no badges.
+    private var halo: some View {
+        ZStack(alignment: .top) {
+            gauge
+            NCarModelView(vehicle: vehicle, showsBadges: false)
+                .frame(height: Self.haloSize - Self.carTop)
+                .padding(.top, Self.carTop)
+                .padding(.leading, -NTheme.homeHorizontal)
+                .padding(.trailing, -12)
+        }
+        .frame(maxWidth: .infinity)
+        .frame(height: Self.haloSize)
+    }
+
+    private static let haloSize: CGFloat = 330
+    /// Where the car's frame starts, just under the readout.
+    private static let carTop: CGFloat = 138
+
     private var gauge: some View {
         let ev = vehicle.evStatus
         let percentage = ev?.evRange.percentage ?? vehicle.gasRange?.percentage ?? 0
         let limit = ev?.currentTargetSOC ?? ev?.targetSocAC
-        return ZStack {
-            NArcGauge(value: percentage / 100, marker: limit.map { $0 / 100 }, lineWidth: 16, segments: 44)
+        return ZStack(alignment: .top) {
+            NArcGauge(value: percentage / 100, marker: limit.map { $0 / 100 }, lineWidth: 18, segments: 56)
             VStack(spacing: 0) {
                 NCapsLabel(ev != nil ? "State of charge" : "Fuel")
                     .font(.system(size: 9, weight: .semibold))
                 HStack(alignment: .firstTextBaseline, spacing: 1) {
                     Text("\(Int(percentage.rounded()))")
-                        .font(NTheme.display(60, weight: .bold))
+                        .font(NTheme.display(64, weight: .bold))
                         .monospacedDigit()
                     Text("%").font(NTheme.display(22)).foregroundStyle(NTheme.textSecondary)
                 }
                 .foregroundStyle(NTheme.text)
                 if let range = NFormat.distance(ev?.evRange.range ?? vehicle.gasRange?.range) {
-                    Text(range).font(NTheme.display(19)).foregroundStyle(NTheme.text)
+                    Text(range).font(NTheme.display(20)).foregroundStyle(NTheme.text)
                 }
             }
+            .padding(.top, 40)
         }
-        .frame(width: 196, height: 196)
+        .frame(width: Self.haloSize, height: Self.haloSize)
+        .allowsHitTesting(false)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("Battery \(Int(percentage.rounded())) percent")
     }
@@ -167,40 +187,46 @@ struct NCockpitView: View {
     private func tile(_ label: String, _ value: String) -> some View {
         VStack(alignment: .leading, spacing: 2) {
             NCapsLabel(label).font(.system(size: 10, weight: .semibold))
+                .lineLimit(1)
+                .minimumScaleFactor(0.8)
             Text(value)
-                .font(NTheme.display(18))
+                .font(NTheme.display(17))
                 .foregroundStyle(NTheme.text)
                 .lineLimit(1)
                 .minimumScaleFactor(0.6)
         }
-        .nCard(radius: 12, padding: 10)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .nCard(radius: 12, padding: 9)
         .accessibilityElement(children: .combine)
     }
 
-    private func controlRow(_ destination: NDestination, title: String, subtitle: String, icon: String) -> some View {
+    private func controlTile(_ destination: NDestination, title: String, subtitle: String, icon: String) -> some View {
         let isSelected = tab == .car && panel == destination
         return Button {
             panel = destination
             tab = .car
         } label: {
-            HStack(spacing: 12) {
+            VStack(alignment: .leading, spacing: 0) {
                 Image(systemName: icon)
-                    .font(.system(size: 17, weight: .semibold))
-                    .frame(width: 40, height: 40)
+                    .font(.system(size: 14, weight: .semibold))
+                    .frame(width: 30, height: 30)
                     .foregroundStyle(isSelected ? NTheme.onAccent : NTheme.accent)
                     .background(isSelected ? NTheme.accent : NTheme.track,
-                                in: RoundedRectangle(cornerRadius: 11, style: .continuous))
-                VStack(alignment: .leading, spacing: 1) {
-                    Text(title).font(.system(size: 15, weight: .semibold)).foregroundStyle(NTheme.text)
-                    Text(subtitle).font(.system(size: 12)).foregroundStyle(NTheme.textSecondary).lineLimit(1)
-                }
-                Spacer(minLength: 4)
-                Image(systemName: "chevron.right")
-                    .font(.system(size: 12, weight: .semibold))
+                                in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+                Spacer(minLength: 6)
+                Text(title)
+                    .font(.system(size: 14, weight: .semibold))
+                    .foregroundStyle(NTheme.text)
+                    .lineLimit(1)
+                Text(subtitle)
+                    .font(.system(size: 11))
                     .foregroundStyle(NTheme.textSecondary)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
             }
+            .frame(maxWidth: .infinity, minHeight: 80, alignment: .leading)
             .padding(.horizontal, 12)
-            .padding(.vertical, 8)
+            .padding(.vertical, 10)
             .background(isSelected ? NTheme.cardRaised : NTheme.card,
                         in: RoundedRectangle(cornerRadius: 16, style: .continuous))
             .overlay(
@@ -210,6 +236,7 @@ struct NCockpitView: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        .accessibilityElement(children: .combine)
         .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 

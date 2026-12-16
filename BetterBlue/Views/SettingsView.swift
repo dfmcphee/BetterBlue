@@ -260,6 +260,9 @@ struct SettingsView: View {
                     Link(destination: URL(string: "https://github.com/schmidtwmark/BetterBlue")!) {
                         Label("Original BetterBlue Project", systemImage: "heart")
                     }
+                    Link(destination: URL(string: "https://sketchfab.com/3d-models/2024-hyundai-ioniq-5-n-8d16325eb7974a948627b3cd77f30f52")!) {
+                        Label("3D model: \"2024 Hyundai Ioniq 5 N\" by Ddiaz Design (CC BY-NC 4.0)", systemImage: "cube")
+                    }
                 } header: {
                     Text("Credits")
                 } footer: {

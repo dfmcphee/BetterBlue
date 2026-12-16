@@ -76,16 +76,20 @@ struct BetterBlueApp: App {
 
     var body: some Scene {
         WindowGroup {
-            switch containerResult {
-            case .ready(let container):
-                MainView()
-                    .onOpenURL { url in
-                        handleDeepLink(url)
-                    }
-                    .modelContainer(container)
-            case .failed(let reason):
-                ContainerFailureView(reason: reason)
+            Group {
+                switch containerResult {
+                case .ready(let container):
+                    MainView()
+                        .modifier(NDebugSeedAccount())
+                        .onOpenURL { url in
+                            handleDeepLink(url)
+                        }
+                        .modelContainer(container)
+                case .failed(let reason):
+                    ContainerFailureView(reason: reason)
+                }
             }
+            .modifier(NCarModelHarnessOverlay())
         }
     }
 

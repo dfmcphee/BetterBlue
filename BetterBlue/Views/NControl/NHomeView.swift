@@ -26,7 +26,7 @@ struct NHomeView: View {
         ScrollView {
             VStack(spacing: 16) {
                 header
-                gauge
+                halo
                 tiles
                 climateCard
                 if vehicle.isEV {
@@ -117,12 +117,29 @@ struct NHomeView: View {
 
     // MARK: - Gauge
 
+    private static let haloSize: CGFloat = 340
+    /// Where the car's frame starts, just under the readout.
+    private static let carTop: CGFloat = 214
+
+    /// The charge ring with the car standing in its open lower quarter,
+    /// edge to edge and drawn over the ring.
+    private var halo: some View {
+        ZStack(alignment: .top) {
+            gauge
+            NCarModelView(vehicle: vehicle)
+                .frame(height: 180)
+                .padding(.top, Self.carTop)
+                .padding(.horizontal, -NTheme.homeHorizontal)
+        }
+        .frame(maxWidth: .infinity)
+    }
+
     private var gauge: some View {
         let ev = vehicle.evStatus
         let percentage = ev?.evRange.percentage ?? vehicle.gasRange?.percentage ?? 0
         let range = NFormat.distance(ev?.evRange.range ?? vehicle.gasRange?.range)
         let limit = ev?.currentTargetSOC ?? ev?.targetSocAC
-        return ZStack {
+        return ZStack(alignment: .top) {
             NArcGauge(
                 value: percentage / 100,
                 marker: limit.map { $0 / 100 },
@@ -158,11 +175,11 @@ struct NHomeView: View {
                         .padding(.top, 2)
                 }
             }
+            .padding(.top, 58)
         }
-        .frame(width: 280, height: 280)
+        .frame(width: Self.haloSize, height: Self.haloSize)
         .frame(maxWidth: .infinity)
-        // The 270° arc leaves its bottom quarter empty — tuck the tiles up.
-        .padding(.bottom, -36)
+        .allowsHitTesting(false)
         .accessibilityElement(children: .combine)
     }
 
