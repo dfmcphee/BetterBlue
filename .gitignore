@@ -77,3 +77,5 @@ Config/Local.xcconfig
 secrets.plist
 config.plist
 UserDefaults.plist
+# Source 3D models; the app ships the converted .usdz in BetterBlue/Resources
+models/
